@@ -9,6 +9,12 @@ import { sendPushToAdmin } from '@/lib/push'
 import { generateCancellationCode } from '@/lib/utils'
 import { z } from 'zod'
 
+/** Mismo nombre ignorando mayúsculas y espacios de más ("juan  uribe" = "Juan Uribe"). */
+function sameName(a: string, b: string): boolean {
+  const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+  return normalize(a) === normalize(b)
+}
+
 /**
  * Genera un código de 4 dígitos que no colisione con el de otra cita futura
  * sin cancelar (si colisionara, no sabríamos cuál cita cancelar).
@@ -122,24 +128,27 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // 3. Crear o buscar cliente
+    // 3. Crear o buscar cliente por teléfono + nombre.
+    // Varias personas pueden agendar con el mismo celular (un papá para sus
+    // hijos). Antes se buscaba solo por teléfono y se le cambiaba el nombre
+    // al cliente, así que todas las citas de ese número terminaban mostrando
+    // el último nombre que se escribió.
     let customerId: string
-    const { data: existingCustomer } = await supabase
+    const { data: samePhoneCustomers } = await supabase
       .from('customers')
-      .select('id')
+      .select('id, name')
       .eq('phone', customer.phone)
-      .single()
+
+    const existingCustomer = (samePhoneCustomers ?? []).find((c: { id: string; name: string }) =>
+      sameName(c.name, customer.name)
+    )
 
     if (existingCustomer) {
       customerId = existingCustomer.id
-      await supabase
-        .from('customers')
-        .update({ name: customer.name })
-        .eq('id', customerId)
     } else {
       const { data: newCustomer, error: customerError } = await supabase
         .from('customers')
-        .insert({ name: customer.name, phone: customer.phone })
+        .insert({ name: customer.name.trim(), phone: customer.phone })
         .select('id')
         .single()
 

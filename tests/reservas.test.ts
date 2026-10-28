@@ -19,9 +19,11 @@ interface Scenario {
   takenCodes?: string[]
   /** Error de la base de datos al guardar la cita. */
   insertError?: { message: string; code?: string }
+  /** Clientes que ya existen con el celular de la reserva. */
+  customers?: { id: string; name: string }[]
 }
 
-function database({ appointments = [], takenCodes = [], insertError }: Scenario = {}) {
+function database({ appointments = [], takenCodes = [], insertError, customers = [] }: Scenario = {}) {
   return fakeSupabase((op: Op): Result | undefined => {
     switch (op.table) {
       case 'barbershops':
@@ -37,7 +39,7 @@ function database({ appointments = [], takenCodes = [], insertError }: Scenario 
       case 'blocked_dates':
         return { data: [] }
       case 'customers':
-        return op.action === 'insert' ? { data: { id: 'cliente-1' } } : { data: null }
+        return op.action === 'insert' ? { data: { id: 'cliente-nuevo' } } : { data: customers }
       case 'appointments':
         if (op.action === 'insert') {
           return insertError ? { error: insertError } : { data: { id: 'cita-nueva', ...op.values } }
@@ -94,7 +96,7 @@ describe('Agendar: lo que sí se puede', () => {
     expect(res.status).toBe(201)
     expect(inserted(db)?.values).toMatchObject({
       barber_id: BARBER_ID,
-      customer_id: 'cliente-1',
+      customer_id: 'cliente-nuevo',
       start_time: bogota('2026-10-05', '14:30'),
       end_time: bogota('2026-10-05', '15:30'),
       status: 'sync_pending',
@@ -130,6 +132,52 @@ describe('Agendar: lo que sí se puede', () => {
       barberName: 'Andrés',
     })
     expect(vi.mocked(sendPushToAdmin).mock.calls[0][0].body).toBe('Juan Pérez — Corte, 5 oct 2:30 pm')
+  })
+})
+
+describe('Agendar: clientes que comparten celular', () => {
+  const customerWrites = (db: ReturnType<typeof database>) =>
+    db.calls.filter((c) => c.table === 'customers' && c.action !== 'select')
+
+  it('el mismo nombre con el mismo celular usa el mismo cliente', async () => {
+    const db = database({ customers: [{ id: 'juan', name: 'Juan Pérez' }] })
+    state.db = db.client
+
+    await book(bogota('2026-10-05', '14:30'))
+
+    expect(inserted(db)?.values?.customer_id).toBe('juan')
+    expect(customerWrites(db)).toEqual([])
+  })
+
+  it('reconoce el nombre aunque cambien mayúsculas y espacios', async () => {
+    const db = database({ customers: [{ id: 'juan', name: 'juan   pérez ' }] })
+    state.db = db.client
+
+    await book(bogota('2026-10-05', '14:30'))
+
+    expect(inserted(db)?.values?.customer_id).toBe('juan')
+  })
+
+  it('un papá que agenda para su hijo con su celular crea un cliente aparte', async () => {
+    const db = database({ customers: [{ id: 'papa', name: 'Carlos Pérez' }] })
+    state.db = db.client
+
+    await book(bogota('2026-10-05', '14:30')) // reserva a nombre de "Juan Pérez"
+
+    expect(customerWrites(db)).toEqual([
+      expect.objectContaining({ action: 'insert', values: { name: 'Juan Pérez', phone: '3001234567' } }),
+    ])
+    expect(inserted(db)?.values?.customer_id).toBe('cliente-nuevo')
+  })
+
+  it('nunca le cambia el nombre a un cliente que ya existe', async () => {
+    const db = database({ customers: [{ id: 'papa', name: 'Carlos Pérez' }, { id: 'juan', name: 'Juan Pérez' }] })
+    state.db = db.client
+
+    await book(bogota('2026-10-05', '14:30'))
+
+    expect(db.calls.some((c) => c.table === 'customers' && c.action === 'update')).toBe(false)
+    expect(inserted(db)?.values?.customer_id).toBe('juan')
   })
 })
 
