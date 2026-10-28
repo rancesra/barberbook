@@ -209,9 +209,10 @@ CREATE POLICY "public_read_services" ON services FOR SELECT USING (is_active = t
 CREATE POLICY "public_read_working_hours" ON barber_working_hours FOR SELECT USING (true);
 CREATE POLICY "public_read_breaks" ON barber_breaks FOR SELECT USING (true);
 CREATE POLICY "public_read_blocked_dates" ON blocked_dates FOR SELECT USING (true);
-CREATE POLICY "public_insert_customers" ON customers FOR INSERT WITH CHECK (true);
-CREATE POLICY "public_insert_appointments" ON appointments FOR INSERT WITH CHECK (true);
-CREATE POLICY "public_read_appointments" ON appointments FOR SELECT USING (true);
+-- Citas y clientes: solo el panel (con sesión). Lo público pasa por las
+-- rutas /api con service role. Ver supabase/migracion-seguridad.sql.
+CREATE POLICY "auth_all_appointments" ON appointments FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "auth_all_customers" ON customers FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- ============================================================
 -- DATOS DEMO

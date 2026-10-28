@@ -67,6 +67,10 @@ export function fakeSupabase(handler: (op: Op) => Result | undefined) {
           op.filters[`${column} >=`] = value
           return builder
         },
+        in(column: string, values: unknown[]) {
+          op.filters[`${column} in`] = values
+          return builder
+        },
         lt(column: string, value: unknown) {
           op.filters[`${column} <`] = value
           return builder

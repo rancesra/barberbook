@@ -1,11 +1,9 @@
 'use client'
-import { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { Crown, Calendar, Scissors, AlertCircle, LogIn } from 'lucide-react'
+import { useState } from 'react'
+import { useParams } from 'next/navigation'
+import { Crown, Calendar, Scissors, AlertCircle, Phone } from 'lucide-react'
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { createClient } from '@/lib/supabase/client'
-import { useUser } from '@/hooks/useUser'
 import { Button } from '@/components/ui/Button'
 import Link from 'next/link'
 
@@ -16,11 +14,9 @@ interface Subscription {
   cuts_total: number
   starts_at: string
   expires_at: string
-  notes: string | null
   plan: {
     name: string
     subtitle: string
-    price: number
     color: string
     benefits: string[]
   }
@@ -28,66 +24,75 @@ interface Subscription {
 
 export default function MiSuscripcionPage() {
   const params = useParams()
-  const router = useRouter()
   const slug = params.slug as string
-  const { user, loading } = useUser()
+  const [phone, setPhone] = useState('')
   const [subscription, setSubscription] = useState<Subscription | null>(null)
-  const [loadingSub, setLoadingSub] = useState(true)
+  const [searched, setSearched] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (loading) return
-    if (!user) return
-
-    const supabase = createClient()
-    supabase
-      .from('subscriptions')
-      .select('*, plan:plans(name, subtitle, price, color, benefits)')
-      .eq('customer_email', user.email)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single()
-      .then(({ data }) => {
-        setSubscription(data)
-        setLoadingSub(false)
-      })
-  }, [user, loading])
-
-  const handleGoogleLogin = async () => {
-    const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        scopes: 'https://www.googleapis.com/auth/calendar.events',
-        redirectTo: `${window.location.origin}/barberia/${slug}/mi-suscripcion`,
-      },
-    })
+  // Se consulta por el servidor: la tabla de suscriptores ya no se puede
+  // leer desde el navegador.
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/subscription?phone=${encodeURIComponent(phone)}`)
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(result.error ?? 'No pudimos consultar tu plan. Intenta de nuevo.')
+        return
+      }
+      setSubscription(result.subscription)
+      setSearched(true)
+    } catch {
+      setError('Error de conexión. Verifica tu internet e intenta de nuevo.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  if (loading || loadingSub) {
-    return (
-      <div className="min-h-screen bg-bg-primary flex items-center justify-center">
-        <div className="animate-pulse text-text-muted text-sm">Cargando...</div>
-      </div>
-    )
+  const searchAgain = () => {
+    setSearched(false)
+    setSubscription(null)
   }
 
-  // No logueado
-  if (!user) {
+  // Formulario: el celular con el que se activó el plan
+  if (!searched) {
     return (
       <div className="min-h-screen bg-bg-primary flex items-center justify-center px-4">
-        <div className="text-center max-w-sm">
+        <div className="text-center max-w-sm w-full">
           <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-4">
             <Crown size={28} className="text-gold" />
           </div>
           <h1 className="text-xl font-bold text-text-primary mb-2">Ver mi suscripción</h1>
           <p className="text-text-secondary text-sm mb-6">
-            Inicia sesión con Google para ver tu plan activo, cortes disponibles y fecha de vencimiento.
+            Escribe el celular con el que activaste tu plan para ver tus cortes y la fecha de vencimiento.
           </p>
-          <Button onClick={handleGoogleLogin} fullWidth>
-            <LogIn size={16} className="mr-2" />
-            Continuar con Google
-          </Button>
+          <form onSubmit={handleSearch} className="space-y-3">
+            <div className="relative">
+              <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
+              <input
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value.replace(/\D/g, '').slice(-10))
+                  setError(null)
+                }}
+                placeholder="3001234567"
+                aria-label="Celular"
+                required
+                className="input-field pl-11"
+              />
+            </div>
+            {error && <p className="text-red-400 text-sm">{error}</p>}
+            <Button type="submit" fullWidth loading={loading} disabled={phone.length !== 10}>
+              Consultar mi plan
+            </Button>
+          </form>
           <Link
             href={`/barberia/${slug}`}
             className="block mt-4 text-text-muted text-sm hover:text-text-secondary transition-colors"
@@ -109,7 +114,7 @@ export default function MiSuscripcionPage() {
           </div>
           <h1 className="text-xl font-bold text-text-primary mb-2">Sin plan activo</h1>
           <p className="text-text-secondary text-sm mb-6">
-            No tienes una suscripción activa. ¡Adquiere un plan y empieza a ahorrar!
+            No encontramos un plan activo con ese celular. ¡Adquiere un plan y empieza a ahorrar!
           </p>
           <Link href={`/barberia/${slug}#planes`}>
             <Button fullWidth>
@@ -117,9 +122,15 @@ export default function MiSuscripcionPage() {
               Ver planes disponibles
             </Button>
           </Link>
+          <button
+            onClick={searchAgain}
+            className="block w-full mt-4 text-gold text-sm font-medium hover:text-gold-light transition-colors"
+          >
+            Buscar con otro celular
+          </button>
           <Link
             href={`/barberia/${slug}`}
-            className="block mt-4 text-text-muted text-sm hover:text-text-secondary transition-colors"
+            className="block mt-2 text-text-muted text-sm hover:text-text-secondary transition-colors"
           >
             ← Volver a la barbería
           </Link>
@@ -224,14 +235,6 @@ export default function MiSuscripcionPage() {
             </div>
           )}
         </div>
-
-        {/* Nota del admin */}
-        {subscription.notes && (
-          <div className="card p-4 mb-4">
-            <p className="text-xs text-text-muted mb-1">Nota de la barbería</p>
-            <p className="text-text-secondary text-sm">{subscription.notes}</p>
-          </div>
-        )}
 
         {/* Agendar cita */}
         <Link href={`/barberia/${slug}/agendar`}>

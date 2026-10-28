@@ -61,7 +61,8 @@ ALTER TABLE plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "public_read_plans" ON plans FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_own_subscription" ON subscriptions FOR SELECT USING (true);
+-- Suscriptores: solo el panel (con sesión). "Mi suscripción" usa /api/subscription.
+CREATE POLICY "auth_all_subscriptions" ON subscriptions FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- ============================================================
 -- DATOS DEMO - 3 planes para Barbería Elite
