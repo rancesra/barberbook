@@ -16,6 +16,23 @@ interface SwipeableRowProps {
 const ACTION_WIDTH = 78
 
 /**
+ * Un toque con el dedo siempre se mueve un poco. Con 4 px un toque normal
+ * contaba como arrastre y se descartaba; 10 px es el margen que usa iOS.
+ */
+export const TAP_SLOP = 10
+
+/**
+ * ¿El clic solo cierra la fila (y no llega a lo que se tocó)?
+ * Los botones de acción van dentro de la misma capa que se desliza, así que
+ * su clic pasa por aquí primero: esos siempre tienen que llegar. Antes se
+ * descartaban con la fila abierta y "Eliminar"/"Completar" nunca hacían nada.
+ */
+export function swallowsClick({ onAction, moved, open }: { onAction: boolean; moved: boolean; open: boolean }) {
+  if (onAction) return false
+  return moved || open
+}
+
+/**
  * Fila que se desliza a la izquierda para revelar acciones, como en iOS.
  *
  * Las acciones NO van detrás de la tarjeta: van justo afuera del borde
@@ -29,6 +46,7 @@ export function SwipeableRow({ actions, children }: SwipeableRowProps) {
   const startX = useRef(0)
   const startOffset = useRef(0)
   const moved = useRef(false)
+  const actionsRef = useRef<HTMLDivElement>(null)
 
   const slide = {
     transform: `translateX(-${offset}px)`,
@@ -45,7 +63,7 @@ export function SwipeableRow({ actions, children }: SwipeableRowProps) {
   const onPointerMove = (e: React.PointerEvent) => {
     if (!dragging) return
     const delta = startX.current - e.clientX
-    if (Math.abs(delta) > 4) moved.current = true
+    if (Math.abs(delta) > TAP_SLOP) moved.current = true
     setOffset(Math.min(maxOffset, Math.max(0, startOffset.current + delta)))
   }
 
@@ -67,7 +85,8 @@ export function SwipeableRow({ actions, children }: SwipeableRowProps) {
         onPointerLeave={endDrag}
         onClickCapture={(e) => {
           // Si venía de un arrastre, o está abierta, el toque solo cierra
-          if (moved.current || offset > 0) {
+          const onAction = !!actionsRef.current?.contains(e.target as Node)
+          if (swallowsClick({ onAction, moved: moved.current, open: offset > 0 })) {
             e.preventDefault()
             e.stopPropagation()
             close()
@@ -80,6 +99,7 @@ export function SwipeableRow({ actions, children }: SwipeableRowProps) {
 
         {/* Acciones: fuera del borde derecho, entran con el mismo deslizamiento */}
         <div
+          ref={actionsRef}
           className="absolute top-0 bottom-0 left-full flex rounded-r-3xl overflow-hidden"
           style={{ width: maxOffset }}
         >
