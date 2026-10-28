@@ -13,6 +13,16 @@ export function formatPhone(phone: string): string {
   return phone.replace(/\s/g, '').replace(/[^0-9+]/g, '')
 }
 
+/**
+ * Mismo celular comparando los últimos 10 dígitos: ignora el +57, espacios
+ * y guiones. Con menos de 10 dígitos no hay coincidencia.
+ */
+export function samePhone(a: string, b: string): boolean {
+  const last10 = (value: string) => value.replace(/\D/g, '').slice(-10)
+  const x = last10(a)
+  return x.length === 10 && x === last10(b)
+}
+
 export function buildWhatsAppLink(phone: string, message: string): string {
   let clean = formatPhone(phone).replace('+', '')
   // Si no tiene el código de país de Colombia (+57), agregarlo automáticamente
@@ -47,7 +57,7 @@ export function buildClientConfirmationMessage(params: {
   cancellationCode?: string | null
 }): string {
   const codeLine = params.cancellationCode
-    ? `\n\nSu codigo de cancelacion es *${params.cancellationCode}*. Uselo en la pagina principal si necesita cancelar.`
+    ? `\n\nSu codigo de cancelacion es *${params.cancellationCode}*. Si necesita cancelar, ingreselo en la pagina principal junto con su numero de celular.`
     : ''
   return `Hola, *${params.customerName}*.\n\nSu cita en *${params.barbershopName}* ha sido confirmada:\n\nFecha: *${params.date}*\nHora: *${params.time}*\nServicio: ${params.serviceName}\nBarbero: ${params.barberName}${codeLine}\n\nLe esperamos.`
 }

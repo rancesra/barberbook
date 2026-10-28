@@ -123,7 +123,7 @@ export function BookingSuccess({
           <p className="text-text-muted text-xs text-center leading-relaxed">
             {returnToAdmin
               ? 'Va incluido en el mensaje de confirmación que le envíes al cliente.'
-              : 'Guárdalo. Si no puedes venir, ingrésalo en la página principal para cancelar tu cita y liberar el horario.'}
+              : 'Guárdalo. Si no puedes venir, ingrésalo en la página principal junto con tu celular para cancelar tu cita (hasta 1 hora antes).'}
           </p>
         </div>
       )}

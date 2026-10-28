@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { KeyRound, CheckCircle, AlertCircle } from 'lucide-react'
+import { KeyRound, CheckCircle, AlertCircle, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
 interface CancelledAppointment {
@@ -10,7 +10,13 @@ interface CancelledAppointment {
   time: string
 }
 
+/**
+ * Cancelar una cita con el celular + el código de 4 dígitos que se recibe al
+ * agendar. Pedir los dos evita que alguien cancele la cita de otra persona
+ * probando códigos.
+ */
 export function CancelSection() {
+  const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -18,8 +24,8 @@ export function CancelSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (code.length !== 4) {
-      setError('El código debe tener 4 dígitos.')
+    if (phone.length !== 10 || code.length !== 4) {
+      setError('Escribe tu celular de 10 dígitos y el código de 4 dígitos.')
       return
     }
 
@@ -30,7 +36,7 @@ export function CancelSection() {
       const res = await fetch('/api/appointments/cancel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ phone, code }),
       })
       const result = await res.json()
 
@@ -80,10 +86,27 @@ export function CancelSection() {
                 <h2 className="text-lg font-bold text-text-primary">¿Necesitas cancelar tu cita?</h2>
               </div>
               <p className="text-text-secondary text-sm mb-5">
-                Ingresa el código de 4 dígitos que recibiste al agendar.
+                Escribe tu celular y el código de 4 dígitos que recibiste al agendar.
               </p>
 
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <div className="relative">
+                  <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value.replace(/\D/g, '').slice(-10))
+                      setError(null)
+                    }}
+                    placeholder="3001234567"
+                    aria-label="Celular"
+                    className="input-field pl-11"
+                  />
+                </div>
+
                 <input
                   type="text"
                   inputMode="numeric"
@@ -99,7 +122,7 @@ export function CancelSection() {
                 />
 
                 {error && (
-                  <div className="flex items-start gap-2 mt-3">
+                  <div className="flex items-start gap-2">
                     <AlertCircle size={15} className="text-red-400 flex-shrink-0 mt-0.5" />
                     <p className="text-red-400 text-xs">{error}</p>
                   </div>
@@ -108,12 +131,16 @@ export function CancelSection() {
                 <Button
                   type="submit"
                   loading={loading}
-                  disabled={code.length !== 4}
+                  disabled={phone.length !== 10 || code.length !== 4}
                   fullWidth
-                  className="mt-4"
+                  className="!mt-4"
                 >
                   Cancelar mi cita
                 </Button>
+
+                <p className="text-center text-text-muted text-xs">
+                  Solo puedes cancelar hasta 1 hora antes de tu cita.
+                </p>
               </form>
             </>
           )}

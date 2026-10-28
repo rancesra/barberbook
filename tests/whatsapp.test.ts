@@ -44,7 +44,7 @@ describe('WhatsApp: mensaje de Andrés al cliente (cuando agenda desde el panel)
         'Servicio: Corte + Barba',
         'Barbero: Andrés',
         '',
-        'Su codigo de cancelacion es *4821*. Uselo en la pagina principal si necesita cancelar.',
+        'Su codigo de cancelacion es *4821*. Si necesita cancelar, ingreselo en la pagina principal junto con su numero de celular.',
         '',
         'Le esperamos.',
       ].join('\n')
