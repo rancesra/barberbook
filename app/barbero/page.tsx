@@ -6,6 +6,7 @@ import { Calendar, Check, Trash2, Clock, User, Scissors } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Badge } from '@/components/ui/Badge'
 import { formatPrice } from '@/lib/utils'
+import { deleteAppointment, setAppointmentStatus } from '@/lib/appointment-actions'
 import type { AppointmentStatus } from '@/types'
 
 interface Appointment {
@@ -113,15 +114,23 @@ export default function BarberDashboard() {
 
   const updateStatus = async (id: string, status: AppointmentStatus) => {
     setActionLoading(id + status)
-    await supabase.from('appointments').update({ status }).eq('id', id)
+    try {
+      await setAppointmentStatus(id, status)
+    } catch (err) {
+      alert((err as Error).message)
+    }
     await loadData()
     setActionLoading(null)
   }
 
-  const deleteAppointment = async (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!confirm('¿Eliminar esta cita?')) return
     setActionLoading(id + 'delete')
-    await supabase.from('appointments').delete().eq('id', id)
+    try {
+      await deleteAppointment(id)
+    } catch (err) {
+      alert((err as Error).message)
+    }
     await loadData()
     setActionLoading(null)
   }
@@ -243,7 +252,7 @@ export default function BarberDashboard() {
                         </button>
                       )}
                       <button
-                        onClick={() => deleteAppointment(appt.id)}
+                        onClick={() => handleDelete(appt.id)}
                         disabled={!!actionLoading}
                         className="p-2 rounded-xl bg-red-900/20 text-red-400 hover:bg-red-900/40 transition-colors disabled:opacity-50"
                       >

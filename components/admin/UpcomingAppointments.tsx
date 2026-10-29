@@ -5,7 +5,7 @@ import { toZonedTime } from 'date-fns-tz'
 import { es } from 'date-fns/locale'
 import { MessageCircle, Trash2, Plus, Clock } from 'lucide-react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { deleteAppointment, setAppointmentStatus } from '@/lib/appointment-actions'
 import { buildWhatsAppLink } from '@/lib/utils'
 
 const TZ = 'America/Bogota'
@@ -46,11 +46,11 @@ export function UpcomingAppointments({ appointments, mapsUrl }: { appointments: 
   const confirmAndRemind = async (appt: Appt) => {
     // Mark as confirmed if pending
     if (appt.status === 'sync_pending') {
-      await fetch(`/api/appointments/${appt.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'confirmed' }),
-      }).catch(() => {})
+      try {
+        await setAppointmentStatus(appt.id, 'confirmed')
+      } catch (err) {
+        alert((err as Error).message)
+      }
     }
     // Build WhatsApp reminder message
     const startInTz = toZonedTime(parseISO(appt.start_time), TZ)
@@ -65,8 +65,11 @@ export function UpcomingAppointments({ appointments, mapsUrl }: { appointments: 
 
   const deleteAppt = async (id: string) => {
     if (!window.confirm('¿Eliminar esta reserva?')) return
-    const supabase = createClient()
-    await supabase.from('appointments').delete().eq('id', id)
+    try {
+      await deleteAppointment(id)
+    } catch (err) {
+      alert((err as Error).message)
+    }
     router.refresh()
   }
 

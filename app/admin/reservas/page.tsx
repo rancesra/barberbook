@@ -11,6 +11,8 @@ import { toZonedTime } from 'date-fns-tz'
 import { createClient } from '@/lib/supabase/client'
 import { buildWhatsAppLink } from '@/lib/utils'
 import { fetchAppointmentsPage, type ReservasTab } from '@/lib/appointments-page'
+import { deleteAppointment, setAppointmentStatus } from '@/lib/appointment-actions'
+import type { AppointmentStatus } from '@/types'
 import Link from 'next/link'
 
 const TZ = 'America/Bogota'
@@ -119,10 +121,13 @@ export default function ReservasPage() {
     setTotal((t) => Math.max(0, t - 1))
   }
 
-  const updateStatus = async (id: string, status: string) => {
-    const { error } = await createClient().from('appointments').update({ status }).eq('id', id)
-    if (error) {
-      setError('No se pudo cambiar el estado de la reserva. Intenta de nuevo.')
+  // Por el servidor. Los errores van en un alert(): el aviso de arriba de la
+  // lista queda fuera de la pantalla cuando uno está más abajo.
+  const updateStatus = async (id: string, status: AppointmentStatus) => {
+    try {
+      await setAppointmentStatus(id, status)
+    } catch (err) {
+      alert((err as Error).message)
       return
     }
     // Con un filtro de estado puesto, la cita ya no pertenece a esta lista
@@ -134,9 +139,10 @@ export default function ReservasPage() {
     confirmAction(
       { title: '¿Eliminar esta reserva?', message: 'Esta acción no se puede deshacer.', confirmLabel: 'Eliminar', destructive: true },
       async () => {
-        const { error } = await createClient().from('appointments').delete().eq('id', id)
-        if (error) {
-          setError('No se pudo eliminar la reserva. Intenta de nuevo.')
+        try {
+          await deleteAppointment(id)
+        } catch (err) {
+          alert((err as Error).message)
           return
         }
         removeFromList(id)
