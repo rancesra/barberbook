@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+/** 7 días, en segundos. */
+const SESSION_MAX_AGE = 60 * 60 * 24 * 7
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -17,7 +20,13 @@ export async function middleware(request: NextRequest) {
         setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
           cookiesToSet.forEach(({ name, value, options }) => {
             request.cookies.set(name, value)
-            response.cookies.set(name, value, options as Parameters<typeof response.cookies.set>[2])
+            // 7 días y sameSite lax: la app del panel instalada en el iPhone no
+            // vuelve a pedir la contraseña cada vez que se abre.
+            response.cookies.set(name, value, {
+              ...(options as Parameters<typeof response.cookies.set>[2]),
+              maxAge: SESSION_MAX_AGE,
+              sameSite: 'lax',
+            })
           })
         },
       },
