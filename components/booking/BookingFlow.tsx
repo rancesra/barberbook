@@ -9,6 +9,7 @@ import { DateSelector } from './DateSelector'
 import { TimeSelector } from './TimeSelector'
 import { CustomerForm, type CustomerFormValues } from './CustomerForm'
 import { BookingSuccess } from './BookingSuccess'
+import { NeonProgress } from './NeonProgress'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -72,7 +73,10 @@ function SelectionChip({
         </div>
       </div>
       <button
-        onClick={onEdit}
+        onClick={() => {
+          haptic('light')
+          onEdit()
+        }}
         className="flex items-center gap-1 text-xs text-gold hover:text-gold-light transition-colors py-1 px-2 rounded-lg hover:bg-gold/10"
       >
         <Edit2 size={11} />
@@ -256,6 +260,9 @@ export function BookingFlow({
     setCancellationCode(null)
   }
 
+  // Paso actual para la barra de neón
+  const step = selectedSlot ? 4 : selectedDate ? 3 : selectedServiceId ? 2 : 1
+
   // Pantalla de éxito
   if (success && selectedBarber && selectedService && selectedDate && selectedSlot && customerData) {
     return (
@@ -282,8 +289,8 @@ export function BookingFlow({
   return (
     <div className="min-h-screen bg-bg-primary">
       {/* Header */}
-      <div className="glass-dark sticky top-[calc(env(safe-area-inset-top)+10px)] z-10 mx-3 mt-[calc(env(safe-area-inset-top)+10px)] rounded-full">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
+      <div className="glass-dark sticky top-[calc(env(safe-area-inset-top)+10px)] z-10 mx-3 mt-[calc(env(safe-area-inset-top)+10px)] rounded-[28px]">
+        <div className="max-w-lg mx-auto px-4 pt-3 pb-1 flex items-center gap-3">
           <Link
             href={returnToAdmin ? '/admin' : '/'}
             className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 transition-colors"
@@ -296,6 +303,9 @@ export function BookingFlow({
               {returnToAdmin ? 'Nueva cita — Panel' : 'Reserva con Andrés'}
             </p>
           </div>
+        </div>
+        <div className="max-w-lg mx-auto px-5 pt-1.5 pb-3">
+          <NeonProgress step={step} />
         </div>
       </div>
 

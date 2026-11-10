@@ -3,7 +3,7 @@ import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CheckCircle, MapPin, MessageCircle, RefreshCw, LayoutDashboard, Home, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { buildWhatsAppLink, buildBookingWhatsAppMessage, buildClientConfirmationMessage } from '@/lib/utils'
+import { buildWhatsAppLink, buildBookingWhatsAppMessage, buildClientConfirmationMessage, formatPrice } from '@/lib/utils'
 import Link from 'next/link'
 import type { Barber, Service, TimeSlot, Barbershop } from '@/types'
 
@@ -72,6 +72,7 @@ export function BookingSuccess({
     : null
 
   const mapsLink = barbershop.google_maps_url || null
+  const ticket = ticketParts(selectedDate, selectedSlot.label)
 
   return (
     <div className="ios-step flex flex-col items-center text-center">
@@ -88,45 +89,86 @@ export function BookingSuccess({
         )}
       </p>
 
-      <div className="w-full card p-5 text-left mb-6 ios-reveal" style={{ animationDelay: '0.2s' }}>
-        <div className="space-y-3">
-          <DetailRow label="Cliente" value={customerName} />
-          <DetailRow label="Servicio" value={service.name} />
-          <DetailRow label="Día" value={dateFormatted} />
-          <DetailRow label="Hora" value={selectedSlot.label} />
-          {!returnToAdmin && barbershop.address && (
-            <DetailRow label="Dirección" value={barbershop.address} />
+      {/* Boleto de la cita: fecha, hora y código en grande, para guardarlo o tomarle captura */}
+      <div className="w-full mb-6 ios-reveal" style={{ animationDelay: '0.2s' }}>
+        <div className="neon-ticket relative rounded-[28px] bg-white/[0.03] text-left">
+          <div className="px-6 pt-5 pb-6">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <p className="text-[10px] font-bold tracking-[0.22em] text-text-muted uppercase truncate">
+                {barbershop.name}
+              </p>
+              <p className="text-[10px] font-bold tracking-[0.22em] text-gold uppercase flex-shrink-0">
+                Tu cita
+              </p>
+            </div>
+
+            <div className="flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-[0.18em] text-text-secondary uppercase">
+                  {ticket.weekday}
+                </p>
+                <p className="neon-text text-6xl font-bold leading-none mt-1">{ticket.day}</p>
+                <p className="text-xs font-semibold tracking-[0.18em] text-text-secondary uppercase mt-1.5">
+                  {ticket.month}
+                </p>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <p className="text-xs font-semibold tracking-[0.18em] text-text-secondary uppercase">Hora</p>
+                <p className="neon-text text-4xl font-bold leading-none mt-1">{ticket.time}</p>
+                <p className="text-xs font-semibold tracking-[0.18em] text-text-secondary mt-1.5">
+                  {ticket.period}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-1.5">
+              <TicketRow label="Servicio" value={service.name} />
+              <TicketRow label="Barbero" value={barber.name} />
+              {service.price !== null && <TicketRow label="Precio" value={formatPrice(service.price)} />}
+              <TicketRow label="Cliente" value={customerName} />
+              {!returnToAdmin && barbershop.address && (
+                <TicketRow label="Dirección" value={barbershop.address} />
+              )}
+            </div>
+          </div>
+
+          {cancellationCode && (
+            <>
+              {/* Perforación del boleto */}
+              <div className="relative h-0" aria-hidden="true">
+                <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-bg-primary border border-gold/50" style={{ clipPath: 'inset(0 0 0 50%)' }} />
+                <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-bg-primary border border-gold/50" style={{ clipPath: 'inset(0 50% 0 0)' }} />
+                <div className="mx-5 border-t-2 border-dashed border-gold/30" />
+              </div>
+
+              <div className="px-6 pt-5 pb-6 text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <KeyRound size={14} className="text-gold" />
+                  <p className="text-[11px] font-bold tracking-[0.18em] text-text-secondary uppercase">
+                    {returnToAdmin ? 'Código de cancelación del cliente' : 'Tu código de cancelación'}
+                  </p>
+                </div>
+                <p className="neon-text text-6xl font-bold tracking-[0.3em] pl-[0.3em] leading-none my-3">
+                  {cancellationCode.split('').map((digit, i) => (
+                    <span
+                      key={i}
+                      className="ios-digit"
+                      style={{ animationDelay: `${0.9 + i * 0.12}s` }}
+                    >
+                      {digit}
+                    </span>
+                  ))}
+                </p>
+                <p className="text-text-muted text-xs leading-relaxed">
+                  {returnToAdmin
+                    ? 'Va incluido en el mensaje de confirmación que le envíes al cliente.'
+                    : 'Tómale captura. Si no puedes venir, ingrésalo en la página principal junto con tu celular para cancelar tu cita (hasta 1 hora antes).'}
+                </p>
+              </div>
+            </>
           )}
         </div>
       </div>
-
-      {/* Código de cancelación */}
-      {cancellationCode && (
-        <div className="w-full card p-5 mb-6 border-gold/40 ios-reveal" style={{ animationDelay: '0.35s' }}>
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <KeyRound size={16} className="text-gold" />
-            <p className="text-text-secondary text-sm font-medium">
-              {returnToAdmin ? 'Código de cancelación del cliente' : 'Tu código de cancelación'}
-            </p>
-          </div>
-          <p className="text-4xl font-bold text-gold tracking-[0.3em] text-center mb-2 pl-[0.3em]">
-            {cancellationCode.split('').map((digit, i) => (
-              <span
-                key={i}
-                className="ios-digit"
-                style={{ animationDelay: `${0.5 + i * 0.12}s` }}
-              >
-                {digit}
-              </span>
-            ))}
-          </p>
-          <p className="text-text-muted text-xs text-center leading-relaxed">
-            {returnToAdmin
-              ? 'Va incluido en el mensaje de confirmación que le envíes al cliente.'
-              : 'Guárdalo. Si no puedes venir, ingrésalo en la página principal junto con tu celular para cancelar tu cita (hasta 1 hora antes).'}
-          </p>
-        </div>
-      )}
 
       <div className="w-full flex flex-col gap-3 ios-reveal" style={{ animationDelay: '0.5s' }}>
         {returnToAdmin ? (
@@ -196,10 +238,27 @@ export function BookingSuccess({
   )
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+/**
+ * Las piezas grandes del boleto: "martes" / "6" / "octubre" y la hora
+ * partida en "3:00" + "p. m.".
+ */
+export function ticketParts(selectedDate: string, timeLabel: string) {
+  const date = parseISO(selectedDate + 'T00:00:00')
+  const [time, rawPeriod = ''] = timeLabel.split(' ')
+  const period = rawPeriod.toLowerCase() === 'am' ? 'a. m.' : rawPeriod.toLowerCase() === 'pm' ? 'p. m.' : rawPeriod
+  return {
+    weekday: format(date, 'EEEE', { locale: es }),
+    day: format(date, 'd'),
+    month: format(date, 'MMMM', { locale: es }),
+    time,
+    period,
+  }
+}
+
+function TicketRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between items-start gap-2">
-      <span className="text-text-muted text-sm flex-shrink-0">{label}</span>
+    <div className="flex justify-between items-start gap-3">
+      <span className="text-text-muted text-xs uppercase tracking-[0.12em] flex-shrink-0 pt-0.5">{label}</span>
       <span className="text-text-primary text-sm font-medium text-right">{value}</span>
     </div>
   )

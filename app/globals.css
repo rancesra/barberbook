@@ -326,12 +326,107 @@
   transform: scale(0.96);
 }
 
+/* ── Neón dorado ──
+   Un tubo de neón dorado: el centro casi blanco y cálido, y varias capas de
+   resplandor en el dorado de la marca, de la más nítida a la más difusa.
+   Los parpadeos van con steps(1, end): un neón salta de apagado a prendido,
+   sin fundidos. Y con "backwards": el estado encendido es el normal del
+   elemento, así al terminar no queda nada aplicado. */
+
+/* Botón encendido como un letrero de neón: brillo fijo, sin parpadeo */
+.neon-sign {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 228, 0.85),
+    0 0 6px rgba(226, 196, 122, 0.65),
+    0 0 18px rgba(201, 168, 76, 0.45),
+    0 0 42px rgba(201, 168, 76, 0.22);
+}
+
+/* Encendido del boleto: parpadea dos veces y queda prendido */
+@keyframes neonSignOn {
+  0%   { filter: brightness(0.45); box-shadow: none; }
+  10%  { filter: brightness(1.15); }
+  14%  { filter: brightness(0.45); box-shadow: none; }
+  30%  { filter: brightness(0.45); box-shadow: none; }
+  36%  { filter: brightness(1.15); }
+  40%  { filter: brightness(0.5);  box-shadow: none; }
+  55%  { filter: brightness(1); }
+  100% { filter: brightness(1); }
+}
+
+/* Barra de progreso de la agenda: un tubo que se va llenando */
+.neon-track {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(226, 196, 122, 0.10), inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.neon-fill {
+  /* Sin position aquí: el componente lo pone absolute (Tailwind) y eso ya
+     sirve de base para la punta. Un "relative" aquí pisa ese absolute y la
+     barra queda de alto 0, invisible. */
+  background: linear-gradient(90deg, rgba(201, 168, 76, 0.9), #F3D98B);
+  box-shadow:
+    0 0 4px rgba(243, 217, 139, 0.95),
+    0 0 10px rgba(226, 196, 122, 0.65),
+    0 0 22px rgba(201, 168, 76, 0.40);
+  transition: width 0.7s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* La punta del tubo, más caliente */
+.neon-fill::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  transform: translateY(-50%);
+  background: #FFF1C9;
+  box-shadow: 0 0 8px #F3D98B, 0 0 16px rgba(226, 196, 122, 0.85);
+}
+/* Cada vez que avanza un paso, el tubo titila al encenderse el tramo nuevo */
+.neon-flicker {
+  animation: neonFlicker 0.55s steps(1, end) backwards;
+}
+@keyframes neonFlicker {
+  0%   { opacity: 0.35; }
+  20%  { opacity: 1; }
+  30%  { opacity: 0.5; }
+  45%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+.neon-label-on {
+  color: #E2C47A;
+  text-shadow: 0 0 6px rgba(226, 196, 122, 0.75), 0 0 14px rgba(201, 168, 76, 0.40);
+}
+
+/* Boleto de la cita confirmada */
+.neon-ticket {
+  border: 1px solid rgba(226, 196, 122, 0.60);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 196, 122, 0.08),
+    inset 0 0 24px rgba(226, 196, 122, 0.06),
+    0 0 8px rgba(226, 196, 122, 0.45),
+    0 0 24px rgba(201, 168, 76, 0.25),
+    0 0 60px rgba(201, 168, 76, 0.12);
+  animation: neonSignOn 1.3s steps(1, end) 0.25s backwards;
+}
+.neon-text {
+  color: #F3D98B;
+  text-shadow:
+    0 0 4px rgba(243, 217, 139, 0.9),
+    0 0 12px rgba(226, 196, 122, 0.6),
+    0 0 28px rgba(201, 168, 76, 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ios-push, .ios-step, .ios-sheet, .ios-fade, .ios-modal-in,
   .ios-reveal, .ios-stagger > *, .ios-pop, .ios-digit, .ios-draw circle,
   .ios-draw path, .ios-draw polyline, .confetti-fall, .ios-heartbeat,
-  .ios-letter {
+  .ios-letter, .neon-flicker, .neon-ticket {
     animation: none;
+  }
+  .neon-fill {
+    transition: none;
   }
   .ios-draw circle, .ios-draw path, .ios-draw polyline {
     stroke-dashoffset: 0;

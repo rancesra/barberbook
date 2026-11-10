@@ -97,7 +97,7 @@ export function HeroSection({ barbershop }: HeroSectionProps) {
         {/* CTA */}
         <SheetLink
           href="/agendar"
-          className="glass-gold inline-flex items-center justify-center gap-2 text-bg-primary font-bold text-sm sm:text-lg py-3.5 sm:py-4 px-9 sm:px-11 rounded-full hover:brightness-110 transition-all active:scale-95"
+          className="glass-gold neon-sign inline-flex items-center justify-center gap-2 text-bg-primary font-bold text-sm sm:text-lg py-3.5 sm:py-4 px-9 sm:px-11 rounded-full hover:brightness-110 transition-all active:scale-95"
         >
           Agendar ahora
           <ArrowRight size={17} strokeWidth={2.4} />
