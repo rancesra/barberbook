@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { haptic } from '@/lib/haptics'
 
 interface ConfirmOptions {
   title: string
@@ -103,6 +104,7 @@ export function useConfirm() {
       confirmLabel={state?.options.confirmLabel}
       destructive={state?.options.destructive}
       onConfirm={() => {
+        haptic('medium')
         state?.action()
         close()
       }}

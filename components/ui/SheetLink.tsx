@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { haptic } from '@/lib/haptics'
 
 const RECEDE_CLASS = 'ios-page-recede'
 /** Arranque corto: la navegación va en paralelo, no después. */
@@ -30,6 +31,8 @@ export function SheetLink({ href, className, children }: SheetLinkProps) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     // Dejar intactos los clics para abrir en otra pestaña
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+
+    haptic('medium')
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) return

@@ -1,4 +1,5 @@
 'use client'
+import { haptic } from '@/lib/haptics'
 
 interface SegmentedControlProps<T extends string> {
   options: readonly { value: T; label: string }[]
@@ -41,7 +42,10 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              if (option.value !== value) haptic('light')
+              onChange(option.value)
+            }}
             className={`relative z-10 flex-1 h-9 rounded-full text-xs font-semibold transition-colors ${
               active ? 'text-text-primary' : 'text-text-muted hover:text-text-secondary'
             }`}

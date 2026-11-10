@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { KeyRound, CheckCircle, AlertCircle, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { haptic } from '@/lib/haptics'
 
 interface CancelledAppointment {
   customerName: string
@@ -45,6 +46,7 @@ export function CancelSection() {
         return
       }
 
+      haptic('success')
       setCancelled(result.appointment)
       setCode('')
     } catch {

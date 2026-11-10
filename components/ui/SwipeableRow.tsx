@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import { haptic } from '@/lib/haptics'
 
 interface SwipeAction {
   label: string
@@ -70,7 +71,10 @@ export function SwipeableRow({ actions, children }: SwipeableRowProps) {
   const endDrag = () => {
     if (!dragging) return
     setDragging(false)
-    setOffset((current) => (current > maxOffset * 0.4 ? maxOffset : 0))
+    const opens = offset > maxOffset * 0.4
+    // Vibra al abrirse, como cuando iOS deja ver las acciones
+    if (opens && startOffset.current === 0) haptic('light')
+    setOffset(opens ? maxOffset : 0)
   }
 
   const close = () => setOffset(0)
@@ -107,6 +111,7 @@ export function SwipeableRow({ actions, children }: SwipeableRowProps) {
             <button
               key={action.label}
               onClick={() => {
+                haptic('medium')
                 close()
                 action.onClick()
               }}
