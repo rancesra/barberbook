@@ -78,6 +78,8 @@ export const serviceSchema = z.object({
     .max(100_000_000, 'El precio es demasiado alto'),
   sort_order: z.coerce.number({ invalid_type_error: 'El orden debe ser un número' }).int().min(0).max(999),
   is_active: z.boolean(),
+  /** Foto nueva desde el panel (data URL); se sube por el servidor */
+  photoBase64: z.string().nullish(),
 })
 
 export const barberUpdateSchema = z.object({

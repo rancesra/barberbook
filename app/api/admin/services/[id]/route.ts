@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAdminClient, jsonError, readJson, unauthorized } from '@/lib/admin-auth'
 import { firstIssue, serviceSchema } from '@/lib/admin-validation'
+import { uploadBarberPhoto } from '@/lib/barber-photo'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -36,7 +37,17 @@ export async function PATCH(req: Request, { params }: Params) {
   const parsed = serviceSchema.safeParse(body)
   if (!parsed.success) return jsonError(firstIssue(parsed.error))
 
-  const { data, error } = await supabase.from('services').update(parsed.data).eq('id', id).select()
+  const { photoBase64, ...fields } = parsed.data
+  const update: Record<string, unknown> = fields
+
+  // Foto nueva: se sube al bucket público, igual que la de los barberos
+  if (photoBase64) {
+    const upload = await uploadBarberPhoto(supabase, photoBase64, `servicio-${id}`)
+    if ('error' in upload) return jsonError(upload.error, 400)
+    update.image_url = upload.url
+  }
+
+  const { data, error } = await supabase.from('services').update(update).eq('id', id).select()
 
   if (error) return jsonError(`No se pudo guardar el servicio: ${error.message}`, 500)
   if (!data?.length) return jsonError('Servicio no encontrado', 404)

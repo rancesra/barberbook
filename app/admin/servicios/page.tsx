@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useConfirm } from '@/components/ui/ConfirmSheet'
 import { formatDuration, formatPrice } from '@/lib/utils'
 import { deleteSheetFor } from '@/lib/service-delete'
+import { ServiceImage } from '@/components/ui/ServiceImage'
 
 interface Service {
   id: string
@@ -14,6 +15,7 @@ interface Service {
   price: number
   is_active: boolean
   sort_order: number
+  image_url?: string | null
   /** Citas en el historial (pasadas, futuras y canceladas) */
   appointments: number
 }
@@ -91,6 +93,7 @@ export default function ServiciosPage() {
         <div className="divide-y divide-white/10">
           {services.map((service) => (
             <div key={service.id} className="flex items-center gap-4 px-5 py-4 hover:bg-white/5 transition-colors">
+              <ServiceImage src={service.image_url} className={service.is_active ? '' : 'opacity-50'} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className={`font-semibold ${service.is_active ? 'text-text-primary' : 'text-text-muted'}`}>{service.name}</p>

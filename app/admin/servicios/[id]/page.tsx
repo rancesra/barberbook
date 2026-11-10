@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
 import { useConfirm } from '@/components/ui/ConfirmSheet'
 import { deleteSheetFor } from '@/lib/service-delete'
+import { PhotoPicker } from '@/components/admin/PhotoPicker'
 import Link from 'next/link'
 import { Trash2 } from 'lucide-react'
 
@@ -17,6 +18,8 @@ export default function EditarServicioPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [appointments, setAppointments] = useState(0)
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [photoBase64, setPhotoBase64] = useState<string | null>(null)
   const [form, setForm] = useState({
     name: '', description: '', duration_minutes: 30, price: 0, sort_order: 0, is_active: true,
   })
@@ -40,6 +43,7 @@ export default function EditarServicioPage() {
           is_active: data.is_active ?? true,
         })
         setAppointments(result.appointments ?? 0)
+        setImageUrl(data.image_url ?? null)
       })
       .finally(() => setLoading(false))
   }, [id])
@@ -51,7 +55,7 @@ export default function EditarServicioPage() {
     const res = await fetch(`/api/admin/services/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, photoBase64 }),
     })
     if (!res.ok) {
       const result = await res.json().catch(() => ({}))
@@ -99,6 +103,10 @@ export default function EditarServicioPage() {
             <p className="text-red-400 text-sm">{error}</p>
           </div>
         )}
+        <div>
+          <label className="label">Foto</label>
+          <PhotoPicker currentUrl={imageUrl} onChange={setPhotoBase64} onError={setError} />
+        </div>
         <div>
           <label className="label">Nombre *</label>
           <input className="input-field" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />

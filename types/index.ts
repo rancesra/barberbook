@@ -54,6 +54,8 @@ export interface Service {
   description: string | null
   duration_minutes: number
   price: number | null
+  /** Foto del servicio; null = unas tijeras en su lugar */
+  image_url?: string | null
   is_active: boolean
   sort_order: number
   created_at: string

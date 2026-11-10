@@ -1,6 +1,7 @@
 'use client'
 import { Check } from 'lucide-react'
 import { cn, formatDuration, formatPrice } from '@/lib/utils'
+import { ServiceImage } from '@/components/ui/ServiceImage'
 import type { Service } from '@/types'
 
 interface ServiceSelectorProps {
@@ -35,8 +36,9 @@ export function ServiceSelector({
                   : 'glass hover:bg-white/10'
               )}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex-1">
+              <div className="flex items-center gap-3.5">
+                <ServiceImage src={service.image_url} />
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-semibold text-text-primary">{service.name}</p>
                     {isSelected && (
@@ -46,7 +48,7 @@ export function ServiceSelector({
                     )}
                   </div>
                   {service.description && (
-                    <p className="text-sm text-text-secondary mt-0.5 line-clamp-1">
+                    <p className="text-sm text-text-secondary mt-0.5 line-clamp-2">
                       {service.description}
                     </p>
                   )}

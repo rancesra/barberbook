@@ -3,7 +3,7 @@ import { fakeSupabase, jsonRequest, params, type Op, type Result } from './helpe
 import { serviceSchema } from '@/lib/admin-validation'
 import { deleteSheetFor } from '@/lib/service-delete'
 import { DELETE, PATCH } from '@/app/api/admin/services/[id]/route'
-import { GET as LIST } from '@/app/api/admin/services/route'
+import { GET as LIST, POST as CREATE } from '@/app/api/admin/services/route'
 
 const session = vi.hoisted(() => ({ user: null as { id: string } | null, db: null as unknown }))
 
@@ -152,5 +152,68 @@ describe('Editar y listar servicios', () => {
       { id: 'a', name: 'Corte', is_active: true, appointments: 609 },
       { id: 'b', name: 'Barba', is_active: false, appointments: 25 },
     ])
+  })
+})
+
+describe('Foto del servicio', () => {
+  const photo = `data:image/jpeg;base64,${Buffer.alloc(32, 1).toString('base64')}`
+
+  it('al editar con foto nueva, la sube y guarda su URL', async () => {
+    const db = database(0)
+    session.db = db.client
+
+    const res = await PATCH(jsonRequest('PATCH', { ...corte, photoBase64: photo }), params(CORTE))
+
+    expect(res.status).toBe(200)
+    expect(db.uploads).toHaveLength(1)
+    expect(db.uploads[0]).toMatchObject({ bucket: 'barbers', contentType: 'image/jpeg' })
+    expect(db.uploads[0].name).toMatch(/^servicio-ff54de7c-.*\.jpg$/)
+    const update = db.calls.find((c) => c.action === 'update')
+    expect(update?.values?.image_url).toBe(
+      `https://demo.supabase.co/storage/v1/object/public/barbers/${db.uploads[0].name}`
+    )
+  })
+
+  it('sin foto nueva no toca la foto, y "photoBase64" nunca llega a la tabla', async () => {
+    const db = database(0)
+    session.db = db.client
+
+    await PATCH(jsonRequest('PATCH', corte), params(CORTE))
+
+    const values = db.calls.find((c) => c.action === 'update')?.values
+    expect(values).not.toHaveProperty('image_url')
+    expect(values).not.toHaveProperty('photoBase64')
+  })
+
+  it('una foto que no es imagen no se guarda', async () => {
+    const db = database(0)
+    session.db = db.client
+
+    const res = await PATCH(jsonRequest('PATCH', { ...corte, photoBase64: 'hola' }), params(CORTE))
+
+    expect(res.status).toBe(400)
+    expect(db.calls.some((c) => c.action === 'update')).toBe(false)
+  })
+
+  it('crear un servicio con foto lo guarda en la barbería, con su foto', async () => {
+    const db = fakeSupabase((op: Op): Result | undefined => {
+      if (op.table === 'barbershops') return { data: { id: 'shop' } }
+      if (op.action === 'insert') return { data: [{ id: 'nuevo', ...op.values }] }
+    })
+    session.db = db.client
+
+    const res = await CREATE(jsonRequest('POST', { ...corte, name: 'Mascarilla', photoBase64: photo }))
+
+    expect(res.status).toBe(201)
+    const insert = db.calls.find((c) => c.action === 'insert')?.values
+    expect(insert).toMatchObject({ name: 'Mascarilla', barbershop_id: 'shop', price: 33000 })
+    expect(insert?.image_url).toMatch(/\/barbers\/servicio-mascarilla-.*\.jpg$/)
+    expect(insert).not.toHaveProperty('photoBase64')
+  })
+
+  it('crear sin sesión no deja', async () => {
+    session.user = null
+    session.db = database(0).client
+    expect((await CREATE(jsonRequest('POST', corte))).status).toBe(401)
   })
 })
