@@ -135,7 +135,9 @@ export default function ReservasPage() {
     else setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)))
   }
 
-  const deleteAppointment = (id: string) => {
+  // Ojo con el nombre: si esta función se llamara deleteAppointment, taparía
+  // la del servidor (lib/appointment-actions) y "borrar" no borraría nada.
+  const confirmDelete = (id: string) => {
     confirmAction(
       { title: '¿Eliminar esta reserva?', message: 'Esta acción no se puede deshacer.', confirmLabel: 'Eliminar', destructive: true },
       async () => {
@@ -248,7 +250,7 @@ export default function ReservasPage() {
                   {
                     label: 'Eliminar',
                     icon: <Trash2 size={17} />,
-                    onClick: () => deleteAppointment(appt.id),
+                    onClick: () => confirmDelete(appt.id),
                     variant: 'destructive' as const,
                   },
                 ]}
@@ -293,7 +295,7 @@ export default function ReservasPage() {
                       <MessageCircle size={16} />
                     </button>
                   )}
-                  <button onClick={() => deleteAppointment(appt.id)}
+                  <button onClick={() => confirmDelete(appt.id)}
                     className="p-2 rounded-lg text-text-muted hover:text-red-400 hover:bg-red-900/20 transition-colors" title="Eliminar">
                     <Trash2 size={16} />
                   </button>
