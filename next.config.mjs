@@ -2,6 +2,11 @@
 const SLUG = 'artist-studio'
 
 const nextConfig = {
+  experimental: {
+    // Al cambiar de pestaña en el panel, Next.js reusaba la página de hace
+    // hasta 30 segundos. Con 0 siempre trae los números de ese momento.
+    staleTimes: { dynamic: 0 },
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**.supabase.co' },
