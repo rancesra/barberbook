@@ -75,6 +75,10 @@ export function fakeSupabase(handler: (op: Op) => Result | undefined) {
           op.filters[`${column} <`] = value
           return builder
         },
+        gt(column: string, value: unknown) {
+          op.filters[`${column} >`] = value
+          return builder
+        },
         order(column: string, options?: { ascending?: boolean }) {
           op.order = { column, ascending: options?.ascending ?? true }
           return builder

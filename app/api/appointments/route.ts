@@ -4,6 +4,7 @@ import { es } from 'date-fns/locale'
 import { toZonedTime } from 'date-fns-tz'
 import { createAdminClient } from '@/lib/supabase/server'
 import { calculateAvailability } from '@/lib/availability'
+import { bookingDaysAhead } from '@/lib/days-off'
 import { sendWhatsAppReminder } from '@/lib/sent'
 import { sendPushToAdmin } from '@/lib/push'
 import { generateCancellationCode } from '@/lib/utils'
@@ -112,6 +113,9 @@ export async function POST(request: NextRequest) {
       existingAppointments: apptRes.data ?? [],
       blockedDates: blkRes.data ?? [],
       timezone: barbershop.timezone,
+      // Los mismos días que vio el cliente: si no, una hora del día 20 se
+      // ofrecería pero al confirmar diría "ya no está disponible"
+      daysAhead: bookingDaysAhead(barbershop),
     })
 
     const startTimestamp = parseISO(start_time).getTime()

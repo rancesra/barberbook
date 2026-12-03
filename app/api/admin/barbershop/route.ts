@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import { getAdminClient, getBarbershopId, jsonError, readJson, unauthorized } from '@/lib/admin-auth'
-import { announcementSchema, barbershopSettingsSchema, firstIssue } from '@/lib/admin-validation'
+import { announcementSchema, barbershopSettingsSchema, bookingWindowSchema, firstIssue } from '@/lib/admin-validation'
 
-// Guarda el aviso de la página o los datos generales de la barbería.
+// Guarda el aviso de la página, los días de agenda abiertos o los datos
+// generales de la barbería.
 export async function PATCH(req: Request) {
   const supabase = await getAdminClient()
   if (!supabase) return unauthorized()
@@ -10,7 +11,12 @@ export async function PATCH(req: Request) {
   const body = await readJson(req)
   if (!body) return jsonError('Datos inválidos')
 
-  const schema = 'announcement_active' in body ? announcementSchema : barbershopSettingsSchema
+  const schema =
+    'announcement_active' in body
+      ? announcementSchema
+      : 'booking_days_ahead' in body
+        ? bookingWindowSchema
+        : barbershopSettingsSchema
   const parsed = schema.safeParse(body)
   if (!parsed.success) return jsonError(firstIssue(parsed.error))
 

@@ -24,6 +24,8 @@ export interface Barbershop {
   announcement_text: string | null
   announcement_active: boolean
   timezone: string
+  /** Cuántos días adelante pueden agendar los clientes (7 si no está). */
+  booking_days_ahead?: number
   primary_color: string
   accent_color: string
   is_active: boolean
@@ -131,6 +133,9 @@ export interface BlockedDate {
   barber_id: string | null
   barbershop_id: string | null
   date: string // YYYY-MM-DD
+  /** Sin horas = el día completo. Con horas = solo ese rato del día. */
+  start_time?: string | null
+  end_time?: string | null
   reason: string | null
   created_at: string
 }

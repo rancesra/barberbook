@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { format, isValid, parseISO } from 'date-fns'
+import { MAX_DAYS_AHEAD } from '@/lib/days-off'
 
 // Reglas de lo que el panel admin puede guardar. Viven aparte de las rutas
 // para poder probarlas sin servidor ni base de datos (ver tests/).
@@ -30,6 +32,41 @@ export const barbershopSettingsSchema = z.object({
   address: optionalText(500, 'La dirección'),
   google_maps_url: optionalText(1000, 'El link de Google Maps'),
 })
+
+/** Cuántos días adelante pueden agendar los clientes. */
+export const bookingWindowSchema = z.object({
+  booking_days_ahead: z
+    .number({ invalid_type_error: 'Escoge cuántos días' })
+    .int()
+    .min(1, 'Mínimo 1 día')
+    .max(MAX_DAYS_AHEAD, `Máximo ${MAX_DAYS_AHEAD} días`),
+})
+
+const timeOfDay = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Hora inválida')
+  .transform((value) => value.slice(0, 5))
+
+/** Un día libre (sin horas) o unas horas bloqueadas de un día. */
+export const dayOffSchema = z
+  .object({
+    barber_id: z.string().uuid('Barbero inválido'),
+    date: z
+      .string({ required_error: 'Escoge la fecha' })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Escoge la fecha')
+      .refine((value) => isValid(parseISO(value)) && format(parseISO(value), 'yyyy-MM-dd') === value, 'Fecha inválida'),
+    start_time: timeOfDay.nullish().transform((value) => value ?? null),
+    end_time: timeOfDay.nullish().transform((value) => value ?? null),
+    reason: optionalText(255, 'El motivo'),
+  })
+  .refine((v) => (v.start_time === null) === (v.end_time === null), {
+    message: 'Pon la hora de inicio y la de fin, o marca "Todo el día"',
+    path: ['end_time'],
+  })
+  .refine((v) => v.start_time === null || v.end_time === null || v.start_time < v.end_time, {
+    message: 'La hora de fin debe ser después de la de inicio',
+    path: ['end_time'],
+  })
 
 /** 99 cortes al mes = ilimitados (así lo leen la página y las suscripciones). */
 export const UNLIMITED_CUTS = 99

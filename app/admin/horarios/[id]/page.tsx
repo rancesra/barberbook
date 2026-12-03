@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { AgendaSettings } from '@/components/admin/AgendaSettings'
 import Link from 'next/link'
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -109,7 +110,9 @@ export default function EditarHorariosPage() {
         </div>
       )}
 
-      <h2 className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-3">Días y horario</h2>
+      <AgendaSettings barberId={barberId} />
+
+      <h2 className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-3">Días y horario de cada semana</h2>
       <div className="card divide-y divide-border mb-6">
         {schedule.map((day, i) => (
           <div key={i} className="px-4 py-3">

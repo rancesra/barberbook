@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { calculateAvailability } from '@/lib/availability'
+import { bookingDaysAhead } from '@/lib/days-off'
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -16,7 +17,9 @@ export async function GET(request: NextRequest) {
     const supabase = createAdminClient()
 
     const [barbershopRes, serviceRes, whRes, brRes, apptRes, blkRes] = await Promise.all([
-      supabase.from('barbershops').select('timezone').eq('id', barbershopId).single(),
+      // '*' y no 'timezone, booking_days_ahead': si la columna aún no existe en
+      // la base de datos, la página sigue funcionando con los 7 días de siempre
+      supabase.from('barbershops').select('*').eq('id', barbershopId).single(),
       supabase.from('services').select('duration_minutes').eq('id', serviceId).single(),
       supabase.from('barber_working_hours').select('*').eq('barber_id', barberId),
       supabase.from('barber_breaks').select('*').eq('barber_id', barberId).eq('is_active', true),
@@ -41,6 +44,7 @@ export async function GET(request: NextRequest) {
       existingAppointments: apptRes.data ?? [],
       blockedDates: blkRes.data ?? [],
       timezone: barbershopRes.data.timezone,
+      daysAhead: bookingDaysAhead(barbershopRes.data),
     })
 
     return NextResponse.json({ days }, { status: 200 })

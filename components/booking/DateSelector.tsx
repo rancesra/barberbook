@@ -4,6 +4,13 @@ import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { DayAvailability } from '@/types'
 
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** El mes va en el primer día y en cada día 1, para no perderse al pasar de mes. */
+export function monthMark(date: string, index: number): string | null {
+  return index === 0 || date.endsWith('-01') ? MONTHS[Number(date.slice(5, 7)) - 1] : null
+}
+
 interface DateSelectorProps {
   days: DayAvailability[]
   selectedDate: string | null
@@ -40,7 +47,8 @@ export function DateSelector({ days, selectedDate, onSelect }: DateSelectorProps
           className="flex gap-3 px-4 pb-3 overflow-x-auto scroll-smooth ios-stagger"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {days.map((day) => {
+          {days.map((day, index) => {
+            const month = monthMark(day.date, index)
             const isSelected = selectedDate === day.date
             const isAvailable = day.available
             const isClosed = day.status === 'closed'
@@ -58,6 +66,16 @@ export function DateSelector({ days, selectedDate, onSelect }: DateSelectorProps
                   !isAvailable && 'glass opacity-40 cursor-not-allowed'
                 )}
               >
+                {/* Mismo alto en todos: sin mes, el espacio queda invisible */}
+                <span
+                  className={cn(
+                    'text-[10px] leading-none font-semibold uppercase tracking-wider text-gold/80 mb-1',
+                    !month && 'invisible'
+                  )}
+                  aria-hidden={!month}
+                >
+                  {month ?? 'mes'}
+                </span>
                 <span
                   className={cn(
                     'text-sm font-bold',

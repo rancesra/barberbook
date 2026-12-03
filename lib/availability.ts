@@ -20,6 +20,7 @@ import type {
   TimeSlot,
   DayAvailability,
 } from '@/types'
+import { DEFAULT_DAYS_AHEAD, isWholeDay } from '@/lib/days-off'
 
 interface AvailabilityInput {
   barberId: string
@@ -53,20 +54,27 @@ function generateSlotsForDay(
   const now = new Date()
   const dayOfWeek = date.getDay()
 
-  // Verificar si el día está bloqueado
+  // Verificar si el día está bloqueado completo
   const dateStr = format(date, 'yyyy-MM-dd')
-  const isBlocked = blockedDates.some((bd) => bd.date === dateStr)
-  if (isBlocked) return []
+  const dayBlocks = blockedDates.filter((bd) => bd.date === dateStr)
+  if (dayBlocks.some(isWholeDay)) return []
 
   const dayStart = parseTime(startTime, date)
   const dayEnd = parseTime(endTime, date)
 
-  const dayBreaks = breaks
-    .filter((b) => b.day_of_week === dayOfWeek && b.is_active)
-    .map((b) => ({
-      start: parseTime(b.start_time, date),
-      end: parseTime(b.end_time, date),
-    }))
+  const dayBreaks = [
+    ...breaks
+      .filter((b) => b.day_of_week === dayOfWeek && b.is_active)
+      .map((b) => ({
+        start: parseTime(b.start_time, date),
+        end: parseTime(b.end_time, date),
+      })),
+    // Horas que el barbero bloqueó solo ese día: cuentan como un descanso
+    ...dayBlocks.map((b) => ({
+      start: parseTime(b.start_time!, date),
+      end: parseTime(b.end_time!, date),
+    })),
+  ]
 
   const dayAppointments = existingAppointments
     .filter((a) => {
@@ -125,7 +133,7 @@ export function calculateAvailability(input: AvailabilityInput): DayAvailability
     existingAppointments,
     blockedDates,
     timezone,
-    daysAhead = 7,
+    daysAhead = DEFAULT_DAYS_AHEAD,
   } = input
 
   const now = new Date()
@@ -141,7 +149,8 @@ export function calculateAvailability(input: AvailabilityInput): DayAvailability
       (wh) => wh.day_of_week === dayOfWeek && wh.is_active
     )
 
-    const isBlocked = blockedDates.some((bd) => bd.date === dateStr)
+    // Solo un bloqueo de día completo cierra el día; uno de horas solo quita esos turnos
+    const isBlocked = blockedDates.some((bd) => bd.date === dateStr && isWholeDay(bd))
 
     let label: string
     if (i === 0) label = 'Hoy'
@@ -159,7 +168,7 @@ export function calculateAvailability(input: AvailabilityInput): DayAvailability
         available: false,
         slotsCount: 0,
         slots: [],
-        status: isBlocked ? 'closed' : 'closed',
+        status: 'closed',
       })
       continue
     }
